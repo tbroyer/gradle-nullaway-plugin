@@ -5,10 +5,10 @@ import static com.google.common.truth.Truth.assertThat;
 import com.google.common.collect.Sets;
 import com.google.errorprone.ErrorProneOptions;
 import com.google.errorprone.ErrorProneOptions.Severity;
+import com.google.errorprone.ErrorProneOptions.SeverityOverride;
 import java.io.File;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -217,31 +217,30 @@ public class NullAwayOptionsTest {
   }
 
   private void assertOptionsEqual(NullAwayOptions options, ErrorProneOptions parsedOptions) {
-    assertDefault(parsedOptions, ErrorProneOptions::isDisableAllChecks);
-    assertDefault(parsedOptions, ErrorProneOptions::isDisableAllWarnings);
-    assertDefault(parsedOptions, ErrorProneOptions::isDropErrorsToWarnings);
-    assertDefault(parsedOptions, ErrorProneOptions::isEnableAllChecksAsWarnings);
     assertDefault(parsedOptions, ErrorProneOptions::disableWarningsInGeneratedCode);
     assertDefault(parsedOptions, ErrorProneOptions::ignoreUnknownChecks);
     assertDefault(parsedOptions, ErrorProneOptions::isIgnoreSuppressionAnnotations);
     assertDefault(parsedOptions, ErrorProneOptions::isTestOnlyTarget);
     assertDefault(parsedOptions, ErrorProneOptions::getExcludedPattern);
     assertDefault(parsedOptions, ErrorProneOptions::isPubliclyVisibleTarget);
-    assertDefault(parsedOptions, ErrorProneOptions::isSuggestionsAsWarnings);
 
-    Map<String, Severity> expectedSeverityMap = new HashMap<>();
-    expectedSeverityMap.put("NullAway", toSeverity(options.getSeverity().get()));
+    List<SeverityOverride> expectedSeverityOverrides = new ArrayList<>();
+    expectedSeverityOverrides.add(
+        new SeverityOverride.CheckSeverity("NullAway", toSeverity(options.getSeverity().get())));
     if (options.getRequireExplicitNullMarking().getSeverity().isPresent()) {
-      expectedSeverityMap.put(
-          "RequireExplicitNullMarking",
-          toSeverity(options.getRequireExplicitNullMarking().getSeverity().get()));
+      expectedSeverityOverrides.add(
+          new SeverityOverride.CheckSeverity(
+              "RequireExplicitNullMarking",
+              toSeverity(options.getRequireExplicitNullMarking().getSeverity().get())));
     }
     if (options.getJspecifyUnrecognizedAnnotationLocation().getSeverity().isPresent()) {
-      expectedSeverityMap.put(
-          "JSpecifyUnrecognizedAnnotationLocation",
-          toSeverity(options.getJspecifyUnrecognizedAnnotationLocation().getSeverity().get()));
+      expectedSeverityOverrides.add(
+          new SeverityOverride.CheckSeverity(
+              "JSpecifyUnrecognizedAnnotationLocation",
+              toSeverity(options.getJspecifyUnrecognizedAnnotationLocation().getSeverity().get())));
     }
-    assertThat(parsedOptions.getSeverityMap()).containsExactlyEntriesIn(expectedSeverityMap);
+    assertThat(parsedOptions.severityOverrides())
+        .containsExactlyElementsIn(expectedSeverityOverrides);
 
     assertBooleanOptionEqual(parsedOptions, "NullAway:OnlyNullMarked", options.getOnlyNullMarked());
     assertListOptionEqual(
